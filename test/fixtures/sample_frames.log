@@ -1,0 +1,6 @@
+[KLINE] TX -> [6 bytes]: 68 6A F1 01 0C D0
+[KLINE] RX <- [8 bytes]: 48 6B 10 41 0C 1A F8 22
+[KLINE] TX -> [6 bytes]: 68 6A F1 01 0D D1
+[KLINE] RX <- [7 bytes]: 48 6B 10 41 0D 00 11
+[KLINE] TX -> [5 bytes]: 68 6A F1 03 C6
+[KLINE] RX <- [11 bytes]: 48 6B 10 43 01 33 00 00 00 00 3A

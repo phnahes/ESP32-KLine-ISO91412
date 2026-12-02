@@ -1,0 +1,14 @@
+.pio/
+.pioenvs/
+.piolibdeps/
+.venv/
+venv/
+env/
+.DS_Store
+*.bin
+*.elf
+*.map
+__pycache__/
+*.pyc
+
+.vscode/

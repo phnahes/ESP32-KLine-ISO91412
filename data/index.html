@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f14">
+  <title>K-Line FIT</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">K</span>
+      <div>
+        <h1>K-Line FIT</h1>
+        <p>Honda Fit GD1 &middot; ISO 9141-2</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="connDot" class="dot offline"></span>
+      <span id="connText" class="conn-text">offline</span>
+      <span id="statusBadge" class="badge">boot</span>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="overview">Overview</button>
+    <button class="tab" data-tab="engine">Engine</button>
+    <button class="tab" data-tab="dtcs">DTCs</button>
+    <button class="tab" data-tab="graphs">Graphs</button>
+    <button class="tab" data-tab="diag">Diagnostics</button>
+    <button class="tab" data-tab="settings">Settings</button>
+  </nav>
+
+  <main>
+    <section id="tab-overview" class="tab-panel active">
+      <div class="gauges">
+        <div class="gauge-card">
+          <svg viewBox="0 0 120 120" class="gauge">
+            <circle class="gauge-bg" cx="60" cy="60" r="50"></circle>
+            <circle id="rpmArc" class="gauge-fg rpm" cx="60" cy="60" r="50"></circle>
+          </svg>
+          <div class="gauge-value"><span id="rpm">0</span><small>rpm</small></div>
+          <div class="gauge-label">Engine speed</div>
+        </div>
+        <div class="gauge-card">
+          <svg viewBox="0 0 120 120" class="gauge">
+            <circle class="gauge-bg" cx="60" cy="60" r="50"></circle>
+            <circle id="speedArc" class="gauge-fg speed" cx="60" cy="60" r="50"></circle>
+          </svg>
+          <div class="gauge-value"><span id="speed">0</span><small>km/h</small></div>
+          <div class="gauge-label">Vehicle speed</div>
+        </div>
+      </div>
+
+      <div class="tiles">
+        <div class="tile"><span>Coolant</span><strong id="coolant">--</strong><small>&deg;C</small></div>
+        <div class="tile"><span>TPS</span><strong id="tps">--</strong><small>%</small></div>
+        <div class="tile"><span>MAP</span><strong id="map">--</strong><small>kPa</small></div>
+        <div class="tile"><span>IAT</span><strong id="iat">--</strong><small>&deg;C</small></div>
+        <div class="tile"><span>Battery</span><strong id="battery">--</strong><small>V</small></div>
+        <div class="tile"><span>Fuel</span><strong id="fuel">--</strong><small>%</small></div>
+      </div>
+
+      <div class="card status-card">
+        <div class="status-line">
+          <div><span class="label">MIL</span><strong id="mil">--</strong></div>
+          <div><span class="label">DTCs</span><strong id="dtcCount">0</strong></div>
+          <div><span class="label">Latency</span><strong id="latency">--</strong></div>
+          <div><span class="label">Protocol</span><strong id="protocol">ISO 9141-2</strong></div>
+          <div><span class="label">Uptime</span><strong id="uptime">--</strong></div>
+        </div>
+        <p id="lastError" class="error-line"></p>
+      </div>
+    </section>
+
+    <section id="tab-engine" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Engine readings</h2>
+          <dl class="data-list">
+            <div><dt>Load</dt><dd id="load">-- %</dd></div>
+            <div><dt>Timing advance</dt><dd id="timing">-- &deg;</dd></div>
+            <div><dt>STFT</dt><dd id="stft">-- %</dd></div>
+            <div><dt>LTFT</dt><dd id="ltft">-- %</dd></div>
+            <div><dt>MAF</dt><dd id="maf">-- g/s</dd></div>
+            <div><dt>MAP</dt><dd id="map2">-- kPa</dd></div>
+            <div><dt>IAT</dt><dd id="iat2">-- &deg;C</dd></div>
+            <div><dt>Coolant</dt><dd id="coolant2">-- &deg;C</dd></div>
+            <div><dt>TPS</dt><dd id="tps2">-- %</dd></div>
+            <div><dt>Battery</dt><dd id="battery2">-- V</dd></div>
+            <div><dt>Engine runtime</dt><dd id="runtime">-- s</dd></div>
+            <div><dt>Distance with MIL</dt><dd id="distanceMil">-- km</dd></div>
+          </dl>
+        </div>
+        <div class="card">
+          <h2>Readiness monitors</h2>
+          <p class="muted">Monitors reset when DTCs are cleared. Read DTCs again to refresh.</p>
+          <dl class="data-list readiness">
+            <div><dt>Monitor A</dt><dd id="ready0">--</dd></div>
+            <div><dt>Monitor B</dt><dd id="ready1">--</dd></div>
+            <div><dt>Monitor C</dt><dd id="ready2">--</dd></div>
+          </dl>
+          <p class="muted">Supported PIDs (<span id="pidCount">0</span>) — discovered on connect</p>
+          <div id="pidList" class="pid-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-dtcs" class="tab-panel">
+      <div class="card">
+        <div class="row between">
+          <div>
+            <h2>Diagnostic trouble codes</h2>
+            <p class="muted">Read with the ignition on. Clearing DTCs also resets the readiness monitors.</p>
+          </div>
+          <div class="row">
+            <button id="btnReadDtcs" class="btn">Read DTCs</button>
+            <button id="btnClearDtcs" class="btn danger">Clear DTCs</button>
+          </div>
+        </div>
+        <div class="dtc-columns">
+          <div>
+            <h3>Stored <span id="storedCount" class="pill">0</span></h3>
+            <ul id="storedList" class="dtc-list"></ul>
+          </div>
+          <div>
+            <h3>Pending <span id="pendingCount" class="pill">0</span></h3>
+            <ul id="pendingList" class="dtc-list"></ul>
+          </div>
+          <div>
+            <h3>Permanent <span id="permanentCount" class="pill">0</span></h3>
+            <ul id="permanentList" class="dtc-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-graphs" class="tab-panel">
+      <div class="card">
+        <div class="row between">
+          <h2>Live history</h2>
+          <div class="row">
+            <label class="check"><input type="checkbox" data-series="rpm" checked> RPM</label>
+            <label class="check"><input type="checkbox" data-series="speed" checked> Speed</label>
+            <label class="check"><input type="checkbox" data-series="coolant"> Coolant</label>
+            <label class="check"><input type="checkbox" data-series="tps"> TPS</label>
+            <label class="check"><input type="checkbox" data-series="map"> MAP</label>
+            <button id="btnPauseGraph" class="btn small">Pause</button>
+          </div>
+        </div>
+        <canvas id="chart" width="900" height="360"></canvas>
+        <p class="muted">Each series is normalized to its own range. The Y axis shows 0-100% of that range.</p>
+      </div>
+    </section>
+
+    <section id="tab-diag" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Console</h2>
+          <div id="console" class="console"></div>
+          <div class="row">
+            <button id="btnInit" class="btn small">Reinit</button>
+            <button id="btnScan" class="btn small">Scan PIDs</button>
+            <button id="btnReadDtcs2" class="btn small">Read DTCs</button>
+            <button id="btnClearLog" class="btn small ghost">Clear log</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Manual request</h2>
+          <p class="muted">Send hexadecimal bytes. The checksum is not recalculated: include it in the frame.</p>
+          <div class="row">
+            <input id="rawInput" class="input mono" value="68 6A F1 01 0C D0" spellcheck="false">
+            <button id="btnRaw" class="btn">Send</button>
+          </div>
+          <div class="raw-result">
+            <div><span class="label">TX</span><code id="rawTx">--</code></div>
+            <div><span class="label">RX</span><code id="rawRx">--</code></div>
+          </div>
+          <h2 class="mt">Session information</h2>
+          <dl class="data-list">
+            <div><dt>State</dt><dd id="diagState">--</dd></div>
+            <div><dt>Init attempts</dt><dd id="diagAttempts">--</dd></div>
+            <div><dt>Keywords</dt><dd id="diagKeywords">--</dd></div>
+            <div><dt>ECU address</dt><dd id="diagSource">--</dd></div>
+            <div><dt>AP</dt><dd id="diagAp">--</dd></div>
+            <div><dt>Firmware</dt><dd id="diagFw">--</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Polling</h2>
+          <label class="field">
+            <span>Cycle interval: <strong id="pollValue">150 ms</strong></span>
+            <input id="pollRange" type="range" min="50" max="2000" step="50" value="150">
+          </label>
+          <p class="muted">Lower values make the dashboard more responsive but increase K-line traffic. 150-300 ms is a good starting point.</p>
+          <h2 class="mt">Theme</h2>
+          <label class="field">
+            <span>Dashboard theme</span>
+            <select id="themeSelect">
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+            </select>
+          </label>
+        </div>
+        <div class="card">
+          <h2>System</h2>
+          <p class="muted">The AP is at 192.168.4.1. There is no internet: every asset is served by the ESP32.</p>
+          <dl class="data-list">
+            <div><dt>SSID</dt><dd id="apSsid">--</dd></div>
+            <div><dt>IP</dt><dd>192.168.4.1</dd></div>
+            <div><dt>Clients</dt><dd id="clientCount">--</dd></div>
+            <div><dt>Firmware</dt><dd id="fwVersion">--</dd></div>
+          </dl>
+          <button id="btnReboot" class="btn danger mt">Reboot ESP32</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="modalClear" class="modal hidden">
+    <div class="modal-card">
+      <h2>Clear DTCs?</h2>
+      <p>This clears stored codes and <strong>resets the readiness monitors</strong>. Do not use it to bypass an inspection.</p>
+      <p>Type <strong>CLEAR</strong> to confirm:</p>
+      <input id="clearConfirm" class="input" autocomplete="off" spellcheck="false">
+      <div class="row end">
+        <button id="btnCancelClear" class="btn ghost">Cancel</button>
+        <button id="btnConfirmClear" class="btn danger" disabled>Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>K-Line FIT &middot; OBD-II over K-line</span>
+    <span id="footerStatus">waiting for ECU</span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
